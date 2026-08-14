@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Payment Pending — LOOP Demo{% endblock %}
+
+{% block extra_head %}
+<style>
+  .pending-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 2.5rem;
+    box-shadow: 0 4px 16px rgba(0,0,0,.1);
+    max-width: 480px;
+    margin: 2rem auto;
+    text-align: center;
+  }
+  .spinner {
+    width: 56px;
+    height: 56px;
+    border: 5px solid #e2e8f0;
+    border-top-color: #00c896;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 1.5rem;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .pending-card h2 { margin: 0 0 .75rem; font-size: 1.4rem; }
+  .pending-card p { color: #718096; margin: 0 0 1rem; line-height: 1.6; }
+  .ref { font-family: monospace; font-size: .8rem; color: #a0aec0; word-break: break-all; margin-top: 1.5rem; }
+  .status-label {
+    display: inline-block;
+    padding: .35rem .85rem;
+    background: #fefce8;
+    color: #854d0e;
+    border-radius: 20px;
+    font-size: .8rem;
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+  }
+  #status-msg { color: #4a5568; font-size: .9rem; margin-top: .5rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pending-card">
+  <div class="spinner" id="spinner"></div>
+  <span class="status-label">⏳ Awaiting Payment</span>
+  <h2>Check your phone!</h2>
+  <p>
+    An M-Pesa prompt has been sent to <strong>{{ order.customer_phone }}</strong>.
+    Enter your M-Pesa PIN to complete the payment of
+    <strong>KES {{ order.total_amount|floatformat:0 }}</strong>.
+  </p>
+  <p>This page will update automatically once your payment is confirmed.</p>
+  <p id="status-msg">Checking payment status…</p>
+  <div class="ref">Reference: {{ loop_payment.merchant_reference }}</div>
+</div>
+
+<script>
+  const CHECK_URL = "{% url 'loop_integration:check_payment_status' order.pk %}";
+  let attempts = 0;
+  const MAX_ATTEMPTS = 30; // ~2.5 minutes at 5s intervals
+
+  function checkStatus() {
+    if (attempts >= MAX_ATTEMPTS) {
+      document.getElementById("status-msg").textContent =
+        "Taking longer than expected. Please wait or refresh the page.";
+      return;
+    }
+    attempts++;
+    fetch(CHECK_URL)
+      .then(r => r.json())
+      .then(data => {
+        if (data.status === "success" || data.status === "failed") {
+          window.location.href = data.redirect_url;
+        } else {
+          document.getElementById("status-msg").textContent =
+            "Still waiting… (" + attempts + "/" + MAX_ATTEMPTS + ")";
+          setTimeout(checkStatus, 5000);
+        }
+      })
+      .catch(() => setTimeout(checkStatus, 5000));
+  }
+
+  // Start polling after 5 seconds
+  setTimeout(checkStatus, 5000);
+</script>
+{% endblock %}

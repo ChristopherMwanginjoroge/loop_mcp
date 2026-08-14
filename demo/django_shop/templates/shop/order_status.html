@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Order Status — LOOP Demo{% endblock %}
+
+{% block extra_head %}
+<style>
+  .status-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 2.5rem;
+    box-shadow: 0 4px 16px rgba(0,0,0,.1);
+    max-width: 520px;
+    margin: 2rem auto;
+    text-align: center;
+  }
+  .icon { font-size: 4rem; margin-bottom: 1rem; }
+  .status-card h2 { margin: 0 0 .75rem; }
+  .status-card p { color: #718096; line-height: 1.6; margin: 0 0 .5rem; }
+  .detail-row { display: flex; justify-content: space-between; font-size: .9rem; padding: .4rem 0; border-bottom: 1px solid #f0f4f8; }
+  .detail-row:last-child { border: none; }
+  .details-table { margin: 1.5rem 0; text-align: left; }
+  .btn { display: inline-block; margin-top: 1.5rem; padding: .75rem 2rem; background: #1a1a2e; color: #fff; border-radius: 8px; text-decoration: none; font-weight: 600; }
+  .success-bg { background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%); }
+  .failed-bg  { background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="status-card {% if order.status == 'paid' %}success-bg{% elif order.status == 'failed' %}failed-bg{% endif %}">
+  {% if order.status == "paid" %}
+    <div class="icon">✅</div>
+    <h2>Payment Successful!</h2>
+    <p>Thank you, <strong>{{ order.customer_name }}</strong>. Your order has been confirmed.</p>
+  {% elif order.status == "failed" %}
+    <div class="icon">❌</div>
+    <h2>Payment Failed</h2>
+    <p>Unfortunately the payment could not be completed.</p>
+    {% if payment %}
+    <p><small>Reason: {{ payment.loop_message }}</small></p>
+    {% endif %}
+  {% elif order.status == "awaiting_payment" %}
+    <div class="icon">⏳</div>
+    <h2>Awaiting Payment</h2>
+    <p>We are waiting for your M-Pesa confirmation.</p>
+  {% else %}
+    <div class="icon">📋</div>
+    <h2>Order Placed</h2>
+    <p>Your order has been received.</p>
+  {% endif %}
+
+  <div class="details-table">
+    <div class="detail-row"><span>Order Reference</span><span>{{ order.reference }}</span></div>
+    <div class="detail-row"><span>Customer</span><span>{{ order.customer_name }}</span></div>
+    <div class="detail-row"><span>Phone</span><span>{{ order.customer_phone }}</span></div>
+    <div class="detail-row"><span>Amount</span><span>KES {{ order.total_amount|floatformat:0 }}</span></div>
+    <div class="detail-row"><span>Status</span><span>{{ order.get_status_display }}</span></div>
+    {% if payment and payment.loop_transaction_id %}
+    <div class="detail-row"><span>LOOP Txn ID</span><span>{{ payment.loop_transaction_id }}</span></div>
+    {% endif %}
+  </div>
+
+  <a href="/" class="btn">← Back to Shop</a>
+</div>
+{% endblock %}

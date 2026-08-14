@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Checkout — {{ product.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .checkout-grid {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 2rem;
+    margin-top: 1.5rem;
+  }
+  @media (max-width: 640px) { .checkout-grid { grid-template-columns: 1fr; } }
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  }
+  .card h3 { margin: 0 0 1.25rem; font-size: 1.1rem; border-bottom: 1px solid #e2e8f0; padding-bottom: .75rem; }
+  label { display: block; font-size: .85rem; font-weight: 600; color: #4a5568; margin-bottom: .35rem; }
+  input[type="text"], input[type="email"], input[type="tel"] {
+    width: 100%;
+    padding: .65rem .85rem;
+    border: 1.5px solid #cbd5e0;
+    border-radius: 8px;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color .2s;
+    margin-bottom: 1rem;
+  }
+  input:focus { border-color: #00c896; }
+  .hint { font-size: .78rem; color: #718096; margin-top: -.7rem; margin-bottom: 1rem; }
+  .summary-row { display: flex; justify-content: space-between; margin-bottom: .5rem; font-size: .95rem; }
+  .summary-row.total { font-weight: 700; font-size: 1.15rem; border-top: 1.5px solid #e2e8f0; padding-top: .75rem; margin-top: .5rem; }
+  .mpesa-badge { display: flex; align-items: center; gap: .5rem; background: #f0fff4; border: 1.5px solid #68d391; border-radius: 8px; padding: .75rem 1rem; margin-bottom: 1.25rem; }
+  .mpesa-badge span { font-size: .9rem; color: #276749; }
+  .btn {
+    width: 100%;
+    padding: .9rem;
+    background: #00c896;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .btn:hover { background: #00a87e; }
+  .back { font-size: .9rem; color: #718096; text-decoration: none; display: inline-block; margin-bottom: 1rem; }
+  .back:hover { color: #1a202c; }
+</style>
+{% endblock %}
+
+{% block content %}
+<a href="/" class="back">← Back to shop</a>
+
+<div class="checkout-grid">
+  <div class="card">
+    <h3>Your Details</h3>
+    <form method="post">
+      {% csrf_token %}
+      <label for="customer_name">Full Name</label>
+      <input type="text" id="customer_name" name="customer_name" required placeholder="Jane Doe" />
+
+      <label for="customer_phone">Safaricom M-Pesa Number</label>
+      <input type="tel" id="customer_phone" name="customer_phone" required placeholder="2547XXXXXXXX" />
+      <p class="hint">Format: 2547XXXXXXXX (e.g. 254712345678). You will receive an M-Pesa prompt on this number.</p>
+
+      <label for="customer_email">Email Address (optional)</label>
+      <input type="email" id="customer_email" name="customer_email" placeholder="jane@example.com" />
+
+      <div class="mpesa-badge">
+        📱 <span>You will receive an <strong>M-Pesa STK Push</strong> on your phone. Enter your PIN to complete payment.</span>
+      </div>
+
+      <button type="submit" class="btn">Pay KES {{ product.price|floatformat:0 }} with M-Pesa</button>
+    </form>
+  </div>
+
+  <div>
+    <div class="card">
+      <h3>Order Summary</h3>
+      <div class="summary-row">
+        <span>💻 {{ product.name }}</span>
+        <span>× 1</span>
+      </div>
+      <div class="summary-row">
+        <span>Unit price</span>
+        <span>KES {{ product.price|floatformat:0 }}</span>
+      </div>
+      <div class="summary-row total">
+        <span>Total</span>
+        <span>KES {{ product.price|floatformat:0 }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+version: "3.9"
+
+services:
+  # -------------------------------------------------------------------- #
+  # PostgreSQL database                                                    #
+  # -------------------------------------------------------------------- #
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: loop
+      POSTGRES_PASSWORD: loop_dev_pw
+      POSTGRES_DB: loop_dev
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loop"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # -------------------------------------------------------------------- #
+  # MCP Server (stdio — for use with Claude Desktop or the agent)         #
+  # -------------------------------------------------------------------- #
+  mcp:
+    build:
+      context: .
+      target: mcp
+    env_file: .env
+    environment:
+      DATABASE_URL: "postgresql+asyncpg://loop:loop_dev_pw@postgres:5432/loop_dev"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    stdin_open: true
+    tty: true
+
+  # -------------------------------------------------------------------- #
+  # Developer Agent REST API (FastAPI)                                    #
+  # -------------------------------------------------------------------- #
+  api:
+    build:
+      context: .
+      target: api
+    env_file: .env
+    environment:
+      DATABASE_URL: "postgresql+asyncpg://loop:loop_dev_pw@postgres:5432/loop_dev"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # -------------------------------------------------------------------- #
+  # Django Demo Shop                                                      #
+  # -------------------------------------------------------------------- #
+  demo:
+    build:
+      context: .
+      target: demo
+    env_file: .env
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    volumes:
+      - demo_data:/demo
+
+volumes:
+  postgres_data:
+  demo_data:
